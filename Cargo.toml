@@ -1,0 +1,4 @@
+# ./Cargo.toml
+[workspace]
+members = ["crates/engine_core"]
+resolver = "2"

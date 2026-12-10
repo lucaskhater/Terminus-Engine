@@ -1,0 +1,1 @@
+struct UiId(u64);
