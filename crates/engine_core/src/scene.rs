@@ -146,6 +146,8 @@ impl Default for Scene {
     }
 }
 
+// Unit Tests
+
 #[cfg(test)]
 mod tests {
     use super::*;
