@@ -1,8 +1,9 @@
 use crate::color::Rgba8;
+use serde::{Deserialize, Serialize};
 
 // EntityId
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntityId(u64);
 
 impl EntityId {
@@ -23,7 +24,7 @@ impl std::fmt::Display for EntityId {
 
 // Transform2D
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Transform2D {
     pub translation: [f32; 2],
     pub rotation: f32,
@@ -52,7 +53,7 @@ impl Default for Transform2D {
 
 // Visual
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Visual {
     Rect { shape: [f32; 2], color: Rgba8 },
     Circle { radius: f32, color: Rgba8 },
@@ -75,7 +76,7 @@ impl Visual {
 
 // Entity
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Entity {
     id: EntityId,
     pub transform: Transform2D,
@@ -98,7 +99,7 @@ impl Entity {
 
 // Scene
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Scene {
     entities: Vec<Entity>,
     next_id: EntityId,
@@ -150,6 +151,8 @@ impl Default for Scene {
 
 #[cfg(test)]
 mod tests {
+    use core::option::Option::Some;
+
     use super::*;
 
     #[test]
@@ -288,5 +291,29 @@ mod tests {
         assert!(scene.entities().is_empty());
 
         assert_eq!(transform, Transform2D::new([0., 0.], 0., [1., 1.]));
+    }
+
+    #[test]
+    fn serialization() {
+        let mut scene = Scene::new();
+        let transform = Transform2D::default();
+        let other_transform = Transform2D::new([0., 0.], 3.1415, [0.5, 0.5]);
+        let black = Rgba8::new(0, 0, 0, 255);
+        let white = Rgba8::new(255, 255, 255, 255);
+        let rect = Visual::rect([1., 1.], black);
+        let circle = Visual::circle(1., white);
+
+        let n = 50;
+        for _ in 0..n {
+            scene.spawn(transform, Some(rect.clone()));
+        }
+        for _ in 0..n {
+            scene.spawn(other_transform, Some(circle.clone()));
+        }
+
+        let ron_str = ron::to_string(&scene).expect("Failed to serialize scene");
+        let ron_obj: Scene = ron::from_str(&ron_str).expect("Failed to deserialize scene");
+
+        assert_eq!(ron_obj, scene);
     }
 }

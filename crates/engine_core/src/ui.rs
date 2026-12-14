@@ -1,8 +1,9 @@
 use crate::color::Rgba8;
+use serde::{Deserialize, Serialize};
 
 // UiId
 
-#[derive(Debug, Copy, Clone, PartialEq, Eq)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UiId(u64);
 
 impl UiId {
@@ -23,7 +24,7 @@ impl std::fmt::Display for UiId {
 
 // UiTransform
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UiTransform {
     pub translation: [f32; 2],
     pub rotation: f32,
@@ -52,7 +53,7 @@ impl Default for UiTransform {
 
 // UiVisual
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum UiVisual {
     Rect { shape: [f32; 2], color: Rgba8 },
     Circle { radius: f32, color: Rgba8 },
@@ -80,7 +81,7 @@ impl UiVisual {
 
 // UiElement
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UiElement {
     id: UiId,
     pub transform: UiTransform,
@@ -110,7 +111,7 @@ impl UiElement {
 
 // Layer
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Layer {
     elements: Vec<UiElement>,
     next_id: UiId,
@@ -298,5 +299,27 @@ mod tests {
         assert!(layer.elements().is_empty());
 
         assert_eq!(transform, UiTransform::new([0., 0.], 0., [1., 1.]));
+    }
+
+    #[test]
+    fn serialization() {
+        let mut layer = Layer::new();
+        let transform = UiTransform::default();
+        let other_transform = UiTransform::new([0., 0.], 3.1415, [0.5, 0.5]);
+        let sprite = UiVisual::sprite(format!("./path/to/some/asset"), [16., 16.]);
+        let text = UiVisual::text(format!("Some text"));
+
+        let n = 50;
+        for _ in 0..n {
+            layer.spawn(transform, Some(sprite.clone()));
+        }
+        for _ in 0..n {
+            layer.spawn(other_transform, Some(text.clone()));
+        }
+
+        let ron_str = ron::to_string(&layer).expect("Failed to serialize UI layer");
+        let ron_obj: Layer = ron::from_str(&ron_str).expect("Failed to deserialize UI layer");
+
+        assert_eq!(ron_obj, layer);
     }
 }

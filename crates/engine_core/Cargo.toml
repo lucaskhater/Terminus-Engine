@@ -8,6 +8,6 @@ edition = "2024"
 [dependencies]
 serde = {
     version = "1",
-    features = ["derive"]
+    features = ["derive"],
 }
-ron = "0.8"
+ron = "0.12"
