@@ -239,7 +239,7 @@ mod tests {
     fn lookup_mutability() {
         let mut layer = Layer::new();
         let transform = UiTransform::new([0., 0.], 0., [1., 1.]);
-        let other_transform = UiTransform::new([1., 1.], 3.1415, [0.5, 0.5]);
+        let other_transform = UiTransform::new([1., 1.], std::f32::consts::PI, [0.5, 0.5]);
         let black = Rgba8::new(0, 0, 0, 255);
         let white = Rgba8::new(255, 255, 255, 255);
         let rect = UiVisual::rect([1., 1.], black);
@@ -270,9 +270,9 @@ mod tests {
     fn bulk_mutability() {
         let mut layer = Layer::new();
         let transform = UiTransform::new([0., 0.], 0., [1., 1.]);
-        let other_transform = UiTransform::new([1., 1.], 3.1415, [0.5, 0.5]);
-        let info = UiVisual::text(format!("Some info"));
-        let other_info = UiVisual::text(format!("Some other info"));
+        let other_transform = UiTransform::new([1., 1.], std::f32::consts::PI, [0.5, 0.5]);
+        let info = UiVisual::text("Some info".to_string());
+        let other_info = UiVisual::text("Some other info".to_string());
 
         let n = 100;
         for _ in 0..n {
@@ -305,9 +305,9 @@ mod tests {
     fn serialization() {
         let mut layer = Layer::new();
         let transform = UiTransform::default();
-        let other_transform = UiTransform::new([0., 0.], 3.1415, [0.5, 0.5]);
-        let sprite = UiVisual::sprite(format!("./path/to/some/asset"), [16., 16.]);
-        let text = UiVisual::text(format!("Some text"));
+        let other_transform = UiTransform::new([0., 0.], std::f32::consts::PI, [0.5, 0.5]);
+        let sprite = UiVisual::sprite("./path/to/some/asset".to_string(), [16., 16.]);
+        let text = UiVisual::text("Some text".to_string());
 
         let n = 50;
         for _ in 0..n {

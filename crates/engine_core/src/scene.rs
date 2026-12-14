@@ -227,7 +227,7 @@ mod tests {
     fn lookup_mutability() {
         let mut scene = Scene::new();
         let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
-        let other_transform = Transform2D::new([1., 1.], 3.1415, [0.5, 0.5]);
+        let other_transform = Transform2D::new([1., 1.], std::f32::consts::PI, [0.5, 0.5]);
         let black = Rgba8::new(0, 0, 0, 255);
         let white = Rgba8::new(255, 255, 255, 255);
         let rect = Visual::rect([1., 1.], black);
@@ -258,7 +258,7 @@ mod tests {
     fn bulk_mutability() {
         let mut scene = Scene::new();
         let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
-        let other_transform = Transform2D::new([1., 1.], 3.1415, [0.5, 0.5]);
+        let other_transform = Transform2D::new([1., 1.], std::f32::consts::PI, [0.5, 0.5]);
         let black = Rgba8::new(0, 0, 0, 255);
         let white = Rgba8::new(255, 255, 255, 255);
         let rect = Visual::rect([1., 1.], black);
@@ -295,7 +295,7 @@ mod tests {
     fn serialization() {
         let mut scene = Scene::new();
         let transform = Transform2D::default();
-        let other_transform = Transform2D::new([0., 0.], 3.1415, [0.5, 0.5]);
+        let other_transform = Transform2D::new([0., 0.], std::f32::consts::PI, [0.5, 0.5]);
         let black = Rgba8::new(0, 0, 0, 255);
         let white = Rgba8::new(255, 255, 255, 255);
         let rect = Visual::rect([1., 1.], black);
