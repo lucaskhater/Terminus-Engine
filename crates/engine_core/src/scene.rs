@@ -151,8 +151,6 @@ impl Default for Scene {
 
 #[cfg(test)]
 mod tests {
-    use core::option::Option::Some;
-
     use super::*;
 
     #[test]
