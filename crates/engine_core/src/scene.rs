@@ -254,6 +254,32 @@ mod tests {
     }
 
     #[test]
+    fn bulk_mutability() {
+        let mut scene = Scene::new();
+        let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
+        let other_transform = Transform2D::new([1., 1.], 3.1415, [0.5, 0.5]);
+        let black = Rgba8::new(0, 0, 0, 255);
+        let white = Rgba8::new(255, 255, 255, 255);
+        let rect = Visual::rect([1., 1.], black);
+        let circle = Visual::circle(1., white);
+
+        let n = 100;
+        for _ in 0..n {
+            scene.spawn(transform, Some(rect.clone()));
+        }
+
+        for entity in scene.entities_mut() {
+            entity.transform = other_transform;
+            entity.visual = Some(circle.clone());
+        }
+
+        for entity in scene.entities() {
+            assert_eq!(entity.transform, other_transform);
+            assert_eq!(entity.visual, Some(circle.clone()));
+        }
+    }
+
+    #[test]
     fn defaults() {
         let scene = Scene::default();
         let transform = Transform2D::default();
