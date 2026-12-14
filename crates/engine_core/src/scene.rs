@@ -1,6 +1,6 @@
-// EntityId
-
 use crate::color::Rgba8;
+
+// EntityId
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub struct EntityId(u64);
