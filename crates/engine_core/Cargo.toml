@@ -2,12 +2,10 @@
 
 [package]
 name = "engine_core"
-version = "0.1.0"
-edition = "2024"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
 
 [dependencies]
-serde = {
-    version = "1",
-    features = ["derive"],
-}
-ron = "0.12"
+serde.workspace = true
+ron.workspace = true

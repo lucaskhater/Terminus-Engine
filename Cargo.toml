@@ -1,4 +1,17 @@
 # ./Cargo.toml
+
 [workspace]
 members = ["crates/engine_core"]
 resolver = "2"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.85"
+version = "0.1.0"
+
+[workspace.dependencies]
+serde = {
+    version = "1",
+    features = ["derive"],
+}
+ron = "0.12"
