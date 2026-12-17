@@ -1,16 +1,19 @@
 use crate::color::Rgba8;
 use serde::{Deserialize, Serialize};
 
-// EntityId
+// ================== EntityId ==================
 
+/// 64 bit unique entity id.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntityId(u64);
 
 impl EntityId {
+    /// Constructs an `EntityId` from a u64.
     pub const fn new(id: u64) -> Self {
         Self(id)
     }
 
+    /// Returns the u64 wrapped by [`EntityId`].
     pub const fn as_u64(&self) -> u64 {
         self.0
     }
@@ -22,16 +25,28 @@ impl std::fmt::Display for EntityId {
     }
 }
 
-// Transform2D
+// ================== Transform2D ==================
 
+/// Maps an entity's local coordinates to world coordinates.
+///
+/// All Transforms are applied in the following order:
+///
+/// Scale -> Rotation -> Translation
 #[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Transform2D {
+    /// The entity's local origin in world coordinates.
     pub translation: [f32; 2],
+    /// Counter-clockwise positive radians around the local origin.
     pub rotation: f32,
+    /// A scaling factor along the entity's own x and y axes.
     pub scale: [f32; 2],
 }
 
 impl Transform2D {
+    /// The identity transform: maps local coordinates to the same world coordinates.
+    pub const IDENTITY: Self = Self::new([0., 0.], 0., [1., 1.]);
+
+    /// Constructs a new `Transform2D`.
     pub const fn new(translation: [f32; 2], rotation: f32, scale: [f32; 2]) -> Self {
         Self {
             translation,
@@ -42,48 +57,90 @@ impl Transform2D {
 }
 
 impl Default for Transform2D {
+    /// Returns the identity transform.
     fn default() -> Self {
-        Self {
-            translation: [0.0, 0.0],
-            rotation: 0.0,
-            scale: [1.0, 1.0],
-        }
+        Self::IDENTITY
     }
 }
 
-// Visual
+// ================== Visual ==================
 
+/// Local space data describing how an [`Entity`] looks. To be handled by the renderer.
+///
+/// Sizes in world units before scaling. Rotation and scaling apply on top.
+///
+/// Every variant is centered on the local origin.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Visual {
-    Rect { shape: [f32; 2], color: Rgba8 },
-    Circle { radius: f32, color: Rgba8 },
-    Sprite { texture: String, size: [f32; 2] },
+    Rect {
+        /// Full width and height of the rectangle.
+        shape: [f32; 2],
+        /// Fill color ([`Rgba8`])
+        color: Rgba8,
+    },
+
+    Circle {
+        /// Radius in world units before scaling.
+        radius: f32,
+        /// Fill color ([`Rgba8`])
+        color: Rgba8,
+    },
+
+    Sprite {
+        /// Reference to a texture, relative to the project's asset root.
+        ///
+        /// Nothing is loaded at this point; the platform layer resolves that later.
+        ///
+        /// Uses / separators for all systems.
+        texture: String,
+        /// Size in world units to which the image is stretched.
+        ///
+        /// Aspect ratio is stretched as given.
+        size: [f32; 2],
+    },
 }
 
 impl Visual {
+    /// Constructs a [`Visual::Rect`].
     pub const fn rect(shape: [f32; 2], color: Rgba8) -> Self {
         Self::Rect { shape, color }
     }
 
+    /// Constructs a [`Visual::Circle`].
     pub const fn circle(radius: f32, color: Rgba8) -> Self {
         Self::Circle { radius, color }
     }
 
+    /// Constructs a [`Visual::Sprite`].
     pub fn sprite(texture: String, size: [f32; 2]) -> Self {
         Self::Sprite { texture, size }
     }
 }
 
-// Entity
+// ================== Entity ==================
 
+/// One object in the scene. An identity plus data, with no behaviour of its own.
+///
+/// Behavior lives in systems that read [`Scene`], not its individual objects.
+///
+/// Should only be created by [`Scene::spawn`], as [`Scene`] is responsible for handing out ids.
+///
+/// Contains no referrences to other entities. Entities should be referred to by [`EntityId`].
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Entity {
+    /// A 64 bit id of type [`EntityId`].
     id: EntityId,
+    /// Data regarding the translation, rotation and scaling of an entity ([`Transform2D`]).
     pub transform: Transform2D,
+    /// An [`Option`] of type [`Visual`].\
+    /// An entity without a [`Visual`] is not drawn, but still exists and takes part in the simulation.
     pub visual: Option<Visual>,
 }
 
 impl Entity {
+    /// Constructs an `Entity`.
+    ///
+    /// Is `pub(crate)`, an entity should be created with [`Scene::spawn`].
     pub(crate) fn new(id: EntityId, transform: Transform2D, visual: Option<Visual>) -> Self {
         Self {
             id,
@@ -92,20 +149,59 @@ impl Entity {
         }
     }
 
+    /// Returns the entity's unique id of type [`EntityId`].
+    ///
+    /// Stable for the entity's whole life. Despawning never lets the same ID be handed out again.
+    ///
+    /// Only meaningful inside its own [`Scene`].
     pub const fn id(&self) -> EntityId {
         self.id
     }
 }
 
-// Scene
+// ================== Scene ==================
 
+/// One place in a game, such as a level, and all the entities in it.
+///
+/// An [`Entity`] is created with [`Scene::spawn`], which gives each one a new
+/// [`EntityId`]. Use that ID to find the entity again later.
+///
+/// # Invariants
+///
+/// - Every entity has a unique ID.
+/// - Entities are stored in ascending ID order.
+/// - IDs are never reused: the next ID is always higher than every ID handed
+///   out before.
+///
+/// Code outside this module can change an entity's data, but never its ID,
+/// so these rules always hold.
+///
+/// # Examples
+///
+/// ```
+/// use engine_core::scene::{Scene, Transform2D};
+///
+/// let mut scene = Scene::new();
+/// let player = scene.spawn(Transform2D::IDENTITY, None);
+/// let wall = scene.spawn(Transform2D::new([5.0, 0.0], 0.0, [1.0, 1.0]), None);
+/// assert_ne!(player, wall);
+///
+/// // Move the player one unit up.
+/// scene.entity_mut(player).unwrap().transform.translation = [0.0, 1.0];
+/// assert_eq!(scene.entity(player).unwrap().transform.translation, [0.0, 1.0]);
+/// ```
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Scene {
+    /// A vector containing all the entities in the scene.
     entities: Vec<Entity>,
+    /// The id of the next entity to be constructed.
     next_id: EntityId,
 }
 
 impl Scene {
+    /// Constructs a new empty `Scene`.
+    ///
+    /// Always initiates entity ids at 0.
     pub fn new() -> Self {
         Self {
             entities: Vec::new(),
@@ -113,6 +209,11 @@ impl Scene {
         }
     }
 
+    /// Spawns a new [`Entity`] in the scene with the next available id.
+    ///
+    /// Returns the id of the new [`Entity`].
+    ///
+    /// Ids increment by 1 every time a new [`Entity`] is spawned.
     pub fn spawn(&mut self, transform: Transform2D, visual: Option<Visual>) -> EntityId {
         let id = self.next_id;
         let entity = Entity::new(id, transform, visual);
@@ -121,197 +222,47 @@ impl Scene {
         id
     }
 
+    /// Finds an [`Entity`] in the `Scene` by id.
+    ///
+    /// Returns an [`Option`] to an immutable reference to the [`Entity`].
+    ///
+    /// Returns [`None`] if the [`Entity`] is not found.
+    ///
+    /// Linear search -> O(n)
     pub fn entity(&self, id: EntityId) -> Option<&Entity> {
         self.entities.iter().find(|e| e.id == id)
     }
 
+    /// Finds an [`Entity`] in the `Scene` by id.
+    ///
+    /// Returns an [`Option`] to a mutable reference to the [`Entity`].
+    ///
+    /// Returns [`None`] if the [`Entity`] is not found.
+    ///
+    /// Linear search -> O(n)
     pub fn entity_mut(&mut self, id: EntityId) -> Option<&mut Entity> {
         self.entities.iter_mut().find(|e| e.id == id)
     }
 
+    /// Returns an immutable reference to each [`Entity`] in the `Scene` in ascending
+    /// id order.
     pub fn entities(&self) -> &[Entity] {
         &self.entities
     }
 
+    /// Returns a mutable reference to each [`Entity`] in the `Scene` in ascending
+    /// id order.
     pub fn entities_mut(&mut self) -> &mut [Entity] {
         &mut self.entities
     }
 }
 
 impl Default for Scene {
+    /// Constructs an empty `Scene`.
     fn default() -> Self {
-        Self {
-            entities: Vec::new(),
-            next_id: EntityId::new(0),
-        }
+        Self::new()
     }
 }
-
-// Unit Tests
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn seq_id_gen() {
-        let mut scene = Scene::new();
-        let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
-        let black = Rgba8::new(0, 0, 0, 255);
-        let rect = Visual::rect([1., 1.], black);
-
-        let n = 100;
-        for i in 0..n {
-            let id = scene.spawn(transform, Some(rect.clone()));
-            assert_eq!(id, EntityId::new(i));
-        }
-
-        assert_eq!(scene.entities().len(), n as usize);
-    }
-
-    #[test]
-    fn lookup_hits() {
-        let mut scene = Scene::new();
-        let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
-        let black = Rgba8::new(0, 0, 0, 255);
-        let rect = Visual::rect([1., 1.], black);
-
-        let n = 100;
-        for _ in 0..n {
-            scene.spawn(transform, Some(rect.clone()));
-        }
-
-        for i in 0..n {
-            let entity = scene.entity(EntityId::new(i));
-            assert!(entity.is_some());
-            assert_eq!(entity.unwrap().id(), EntityId::new(i));
-        }
-
-        for i in 0..n {
-            let entity = scene.entity_mut(EntityId::new(i));
-            assert!(entity.is_some());
-            assert_eq!(entity.unwrap().id(), EntityId::new(i));
-        }
-    }
-
-    #[test]
-    fn lookup_misses() {
-        let mut scene = Scene::new();
-        let mut empty = Scene::new();
-        let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
-        let black = Rgba8::new(0, 0, 0, 255);
-        let rect = Visual::rect([1., 1.], black);
-
-        let n = 100;
-        let m = 50;
-        for _ in 0..m {
-            scene.spawn(transform, Some(rect.clone()));
-        }
-
-        for i in m..n {
-            let entity = scene.entity(EntityId::new(i));
-            assert!(entity.is_none());
-            let entity = scene.entity_mut(EntityId::new(i));
-            assert!(entity.is_none());
-        }
-
-        for i in 0..n {
-            let entity = empty.entity(EntityId::new(i));
-            assert!(entity.is_none());
-            let entity = empty.entity_mut(EntityId::new(i));
-            assert!(entity.is_none());
-        }
-    }
-
-    #[test]
-    fn lookup_mutability() {
-        let mut scene = Scene::new();
-        let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
-        let other_transform = Transform2D::new([1., 1.], std::f32::consts::PI, [0.5, 0.5]);
-        let black = Rgba8::new(0, 0, 0, 255);
-        let white = Rgba8::new(255, 255, 255, 255);
-        let rect = Visual::rect([1., 1.], black);
-        let circle = Visual::circle(1., white);
-
-        let n = 100;
-        for _ in 0..n {
-            scene.spawn(transform, Some(rect.clone()));
-        }
-
-        for i in 0..n {
-            if let Some(entity) = scene.entity_mut(EntityId::new(i)) {
-                entity.transform = other_transform;
-                entity.visual = Some(circle.clone());
-            } else {
-                panic!("Expected Some(&mut Entity) for EntityId({i}), got None.");
-            }
-        }
-
-        let entities = scene.entities();
-        for entity in entities {
-            assert_eq!(entity.transform, other_transform);
-            assert_eq!(entity.visual, Some(circle.clone()));
-        }
-    }
-
-    #[test]
-    fn bulk_mutability() {
-        let mut scene = Scene::new();
-        let transform = Transform2D::new([0., 0.], 0., [1., 1.]);
-        let other_transform = Transform2D::new([1., 1.], std::f32::consts::PI, [0.5, 0.5]);
-        let black = Rgba8::new(0, 0, 0, 255);
-        let white = Rgba8::new(255, 255, 255, 255);
-        let rect = Visual::rect([1., 1.], black);
-        let circle = Visual::circle(1., white);
-
-        let n = 100;
-        for _ in 0..n {
-            scene.spawn(transform, Some(rect.clone()));
-        }
-
-        for entity in scene.entities_mut() {
-            entity.transform = other_transform;
-            entity.visual = Some(circle.clone());
-        }
-
-        for entity in scene.entities() {
-            assert_eq!(entity.transform, other_transform);
-            assert_eq!(entity.visual, Some(circle.clone()));
-        }
-    }
-
-    #[test]
-    fn defaults() {
-        let scene = Scene::default();
-        let transform = Transform2D::default();
-
-        assert_eq!(scene.next_id, EntityId::new(0));
-        assert!(scene.entities().is_empty());
-
-        assert_eq!(transform, Transform2D::new([0., 0.], 0., [1., 1.]));
-    }
-
-    #[test]
-    fn serialization() {
-        let mut scene = Scene::new();
-        let transform = Transform2D::default();
-        let other_transform = Transform2D::new([0., 0.], std::f32::consts::PI, [0.5, 0.5]);
-        let black = Rgba8::new(0, 0, 0, 255);
-        let white = Rgba8::new(255, 255, 255, 255);
-        let rect = Visual::rect([1., 1.], black);
-        let circle = Visual::circle(1., white);
-
-        let n = 50;
-        for _ in 0..n {
-            scene.spawn(transform, Some(rect.clone()));
-        }
-        for _ in 0..n {
-            scene.spawn(other_transform, Some(circle.clone()));
-        }
-
-        let ron_str = ron::to_string(&scene).expect("Failed to serialize scene");
-        let ron_obj: Scene = ron::from_str(&ron_str).expect("Failed to deserialize scene");
-
-        assert_eq!(ron_obj, scene);
-    }
-}
+mod tests;
