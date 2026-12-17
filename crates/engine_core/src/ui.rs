@@ -1,3 +1,11 @@
+//! On-screen interface elements: menus, buttons, health bars and other HUD parts.
+//!
+//! UI lives in screen space, separate from any scene: y-down from the
+//! window's top-left corner, measured in logical pixels.
+//!
+//! The current types predate that design and are being rewritten
+//! (anchored layout, an element tree).
+
 use crate::color::Rgba8;
 use serde::{Deserialize, Serialize};
 

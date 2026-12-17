@@ -1,7 +1,15 @@
+//! How entities look: [`Visual`].
+//!
+//! Visuals are descriptions only. Nothing here loads images or draws anything;
+//! the renderer reads these descriptions and decides how to draw them.
+//!
+//! Re-exported as `scene::Visual`. This file is an internal part of the
+//! [`scene`](super) module.
+
 use crate::color::Rgba8;
 use serde::{Deserialize, Serialize};
 
-/// Local space data describing how an [`Entity`] looks. To be handled by the renderer.
+/// Local space data describing how an entity ([`super::Entity`]) looks. To be handled by the renderer.
 ///
 /// Sizes in world units before scaling. Rotation and scaling apply on top.
 ///

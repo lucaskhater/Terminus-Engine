@@ -1,3 +1,9 @@
+//! Colours shared by scenes and UI.
+//!
+//! Colours are stored as 8-bit sRGB values, the encoding colour pickers and
+//! image editors use, with straight (not premultiplied) alpha. A renderer must
+//! convert them to linear colour before blending.
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]

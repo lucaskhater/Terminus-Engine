@@ -1,3 +1,27 @@
+//! Scenes: the places in your game, and the things inside them.
+//!
+//! A *scene* is one place in a game: a level, the title screen, a test arena.
+//! Going to the next level means loading a different scene.
+//!
+//! The things inside a scene are *entities*: the player, an enemy, a wall,
+//! a coin. Each entity has a [`Transform2D`] (where it is) and optionally a
+//! [`Visual`] (what it looks like).
+//!
+//! A scene is pure data. It does not draw itself and it does not run game
+//! rules. Other parts of the engine *read* it to draw a frame, and the
+//! simulation *updates* it. Because it is only data, a scene can be saved to
+//! a file, loaded back, inspected in an editor, or simulated without a window.
+//!
+//! Things that belong to the whole game rather than one place (settings, a
+//! score kept across levels) are not part of a scene.
+//!
+//! # Coordinates
+//!
+//! - The world is y-up: positive x goes right, positive y goes up.
+//! - Distances and sizes are in world units. A camera decides how world units
+//!   map to pixels on screen.
+//! - Angles are in radians, counter-clockwise positive.
+
 mod transform;
 mod visual;
 

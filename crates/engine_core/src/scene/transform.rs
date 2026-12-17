@@ -1,3 +1,8 @@
+//! Where entities are placed in the world: [`Transform2D`].
+//!
+//! Re-exported as `scene::Transform2D`. This file is an internal part of the
+//! [`scene`](super) module.
+
 use serde::{Deserialize, Serialize};
 
 /// Maps an entity's local coordinates to world coordinates.
