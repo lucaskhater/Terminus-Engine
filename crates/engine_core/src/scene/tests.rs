@@ -1,4 +1,5 @@
 use super::*;
+use crate::color::Rgba8;
 
 #[test]
 fn seq_id_gen() {

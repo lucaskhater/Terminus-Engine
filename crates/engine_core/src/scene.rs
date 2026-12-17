@@ -1,5 +1,9 @@
-use crate::color::Rgba8;
+mod transform;
+mod visual;
+
 use serde::{Deserialize, Serialize};
+pub use transform::Transform2D;
+pub use visual::Visual;
 
 // ================== EntityId ==================
 
@@ -22,98 +26,6 @@ impl EntityId {
 impl std::fmt::Display for EntityId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.0)
-    }
-}
-
-// ================== Transform2D ==================
-
-/// Maps an entity's local coordinates to world coordinates.
-///
-/// All Transforms are applied in the following order:
-///
-/// Scale -> Rotation -> Translation
-#[derive(Debug, Copy, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Transform2D {
-    /// The entity's local origin in world coordinates.
-    pub translation: [f32; 2],
-    /// Counter-clockwise positive radians around the local origin.
-    pub rotation: f32,
-    /// A scaling factor along the entity's own x and y axes.
-    pub scale: [f32; 2],
-}
-
-impl Transform2D {
-    /// The identity transform: maps local coordinates to the same world coordinates.
-    pub const IDENTITY: Self = Self::new([0., 0.], 0., [1., 1.]);
-
-    /// Constructs a new `Transform2D`.
-    pub const fn new(translation: [f32; 2], rotation: f32, scale: [f32; 2]) -> Self {
-        Self {
-            translation,
-            rotation,
-            scale,
-        }
-    }
-}
-
-impl Default for Transform2D {
-    /// Returns the identity transform.
-    fn default() -> Self {
-        Self::IDENTITY
-    }
-}
-
-// ================== Visual ==================
-
-/// Local space data describing how an [`Entity`] looks. To be handled by the renderer.
-///
-/// Sizes in world units before scaling. Rotation and scaling apply on top.
-///
-/// Every variant is centered on the local origin.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum Visual {
-    Rect {
-        /// Full width and height of the rectangle.
-        shape: [f32; 2],
-        /// Fill color ([`Rgba8`])
-        color: Rgba8,
-    },
-
-    Circle {
-        /// Radius in world units before scaling.
-        radius: f32,
-        /// Fill color ([`Rgba8`])
-        color: Rgba8,
-    },
-
-    Sprite {
-        /// Reference to a texture, relative to the project's asset root.
-        ///
-        /// Nothing is loaded at this point; the platform layer resolves that later.
-        ///
-        /// Uses / separators for all systems.
-        texture: String,
-        /// Size in world units to which the image is stretched.
-        ///
-        /// Aspect ratio is stretched as given.
-        size: [f32; 2],
-    },
-}
-
-impl Visual {
-    /// Constructs a [`Visual::Rect`].
-    pub const fn rect(shape: [f32; 2], color: Rgba8) -> Self {
-        Self::Rect { shape, color }
-    }
-
-    /// Constructs a [`Visual::Circle`].
-    pub const fn circle(radius: f32, color: Rgba8) -> Self {
-        Self::Circle { radius, color }
-    }
-
-    /// Constructs a [`Visual::Sprite`].
-    pub fn sprite(texture: String, size: [f32; 2]) -> Self {
-        Self::Sprite { texture, size }
     }
 }
 
